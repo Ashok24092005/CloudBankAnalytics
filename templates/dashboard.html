@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>CloudBank Analytics Dashboard</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        .header, .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .balance {
+            background: #123c69;
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .balance h1 {
+            font-size: 36px;
+        }
+
+        input {
+            padding: 12px;
+            width: 65%;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            background: #1976d2;
+            cursor: pointer;
+        }
+
+        .withdraw {
+            background: #d9534f;
+        }
+
+        .transfer {
+            background: #198754;
+        }
+
+        .logout {
+            color: white;
+            background: #333;
+            padding: 10px 16px;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        .message {
+            background: #dff0d8;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+        }
+
+        .transaction {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+
+    <div class="header">
+
+        <h1>CloudBank Analytics</h1>
+
+        <h3>Hello, {{ name }}!</h3>
+
+        <a href="{{ url_for('logout') }}"
+           class="logout">
+            Logout
+        </a>
+
+    </div>
+
+
+    <!-- FLASH MESSAGES -->
+
+    {% with messages = get_flashed_messages() %}
+
+        {% for message in messages %}
+
+            <div class="message">
+                {{ message }}
+            </div>
+
+        {% endfor %}
+
+    {% endwith %}
+
+
+    <!-- ACCOUNT BALANCE -->
+
+    <div class="balance">
+
+        <h2>Available Account Balance</h2>
+
+        <h1>
+            ₹ {{ "%.2f"|format(balance) }}
+        </h1>
+
+    </div>
+
+
+    <!-- DEPOSIT -->
+
+    <div class="card">
+
+        <h2>Deposit Money</h2>
+
+        <form action="{{ url_for('deposit') }}"
+              method="POST">
+
+            <input
+                type="number"
+                name="amount"
+                placeholder="Enter deposit amount"
+                min="0.01"
+                max="100000"
+                step="0.01"
+                required
+            >
+
+            <button type="submit">
+                Deposit
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- WITHDRAW -->
+
+    <div class="card">
+
+        <h2>Withdraw Money</h2>
+
+        <form action="{{ url_for('withdraw') }}"
+              method="POST">
+
+            <input
+                type="number"
+                name="amount"
+                placeholder="Enter withdrawal amount"
+                min="0.01"
+                max="100000"
+                step="0.01"
+                required
+            >
+
+            <button type="submit"
+                    class="withdraw">
+                Withdraw
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- TRANSFER -->
+
+    <div class="card">
+
+        <h2>Transfer Money</h2>
+
+        <form action="{{ url_for('transfer') }}"
+              method="POST">
+
+            <input
+                type="email"
+                name="recipient_email"
+                placeholder="Recipient email address"
+                required
+            >
+
+            <br>
+
+            <input
+                type="number"
+                name="amount"
+                placeholder="Enter transfer amount"
+                min="0.01"
+                max="100000"
+                step="0.01"
+                required
+            >
+
+            <br>
+
+            <button type="submit"
+                    class="transfer">
+                Transfer Money
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- TRANSACTION HISTORY -->
+
+    <div class="card">
+
+        <h2>Recent Transactions</h2>
+
+        {% if transactions %}
+
+            {% for transaction in transactions|reverse %}
+
+                <div class="transaction">
+
+                    <strong>
+                        {{ transaction.type }}
+                    </strong>
+
+                    — ₹ {{ "%.2f"|format(transaction.amount) }}
+
+                    {% if transaction.recipient %}
+                        <br>
+                        To: {{ transaction.recipient }}
+                    {% endif %}
+
+                    {% if transaction.sender %}
+                        <br>
+                        From: {{ transaction.sender }}
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>No transactions yet.</p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>

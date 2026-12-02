@@ -1,0 +1,5 @@
+Flask
+boto3
+Werkzeug
+python-dotenv
+gunicorn
