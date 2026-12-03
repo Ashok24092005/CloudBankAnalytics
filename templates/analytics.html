@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CloudBank - Banking Analytics</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        .header, .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .header h1 {
+            color: #123c69;
+        }
+
+        .nav a {
+            display: inline-block;
+            padding: 10px 16px;
+            margin: 5px 5px 5px 0;
+            background: #1976d2;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        .nav .logout {
+            background: #333;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 20px;
+        }
+
+        .stat {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .stat h3 {
+            color: #64748b;
+            margin-top: 0;
+        }
+
+        .stat h2 {
+            color: #123c69;
+            font-size: 26px;
+        }
+
+        .transaction {
+            padding: 14px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .empty {
+            color: #64748b;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>CloudBank Analytics</h1>
+        <h3>Welcome, {{ name }}!</h3>
+
+        <div class="nav">
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('analytics') }}">Analytics</a>
+            <a href="{{ url_for('logout') }}" class="logout">Logout</a>
+        </div>
+    </div>
+
+    <div class="grid">
+
+        <div class="stat">
+            <h3>Total Deposits</h3>
+            <h2>₹ {{ "%.2f"|format(total_deposits) }}</h2>
+        </div>
+
+        <div class="stat">
+            <h3>Total Withdrawals</h3>
+            <h2>₹ {{ "%.2f"|format(total_withdrawals) }}</h2>
+        </div>
+
+        <div class="stat">
+            <h3>Transfers Sent</h3>
+            <h2>₹ {{ "%.2f"|format(total_transfers_sent) }}</h2>
+        </div>
+
+        <div class="stat">
+            <h3>Transfers Received</h3>
+            <h2>₹ {{ "%.2f"|format(total_transfers_received) }}</h2>
+        </div>
+
+        <div class="stat">
+            <h3>Total Transactions</h3>
+            <h2>{{ transaction_count }}</h2>
+        </div>
+
+    </div>
+
+    <div class="card">
+        <h2>Deposit vs Withdrawal Analysis</h2>
+        <canvas id="depositWithdrawalChart"></canvas>
+    </div>
+
+    <div class="card">
+        <h2>Transfer Analysis</h2>
+        <canvas id="transferChart"></canvas>
+    </div>
+
+    <div class="card">
+        <h2>Transaction Distribution</h2>
+        <canvas id="distributionChart"></canvas>
+    </div>
+
+    <div class="card">
+        <h2>Transaction Summary</h2>
+        <p>These statistics are calculated from your DynamoDB transaction records.</p>
+    </div>
+
+    <div class="card">
+        <h2>Recent Transactions</h2>
+
+        {% if transactions %}
+            {% for transaction in transactions[:10] %}
+                <div class="transaction">
+                    <strong>{{ transaction.type }}</strong>
+                    — ₹ {{ "%.2f"|format(transaction.amount) }}
+
+                    {% if transaction.timestamp %}
+                        <br>
+                        <small>{{ transaction.timestamp }}</small>
+                    {% endif %}
+
+                    {% if transaction.recipient %}
+                        <br>
+                        <small>To: {{ transaction.recipient }}</small>
+                    {% endif %}
+
+                    {% if transaction.sender %}
+                        <br>
+                        <small>From: {{ transaction.sender }}</small>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="empty">No transactions available.</p>
+        {% endif %}
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    const chartData = {{ chart_data | tojson }};
+
+    new Chart(document.getElementById("depositWithdrawalChart"), {
+        type: "bar",
+        data: {
+            labels: ["Deposits", "Withdrawals"],
+            datasets: [{
+                label: "Amount (₹)",
+                data: [chartData.deposits, chartData.withdrawals],
+                backgroundColor: ["#198754", "#dc3545"]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true
+        }
+    });
+
+    new Chart(document.getElementById("transferChart"), {
+        type: "bar",
+        data: {
+            labels: ["Transfers Sent", "Transfers Received"],
+            datasets: [{
+                label: "Amount (₹)",
+                data: [chartData.transfers_sent, chartData.transfers_received],
+                backgroundColor: ["#1976d2", "#f0ad4e"]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true
+        }
+    });
+
+    new Chart(document.getElementById("distributionChart"), {
+        type: "doughnut",
+        data: {
+            labels: [
+                "Deposits",
+                "Withdrawals",
+                "Transfers Sent",
+                "Transfers Received"
+            ],
+            datasets: [{
+                data: [
+                    chartData.deposits,
+                    chartData.withdrawals,
+                    chartData.transfers_sent,
+                    chartData.transfers_received
+                ],
+                backgroundColor: [
+                    "#198754",
+                    "#dc3545",
+                    "#1976d2",
+                    "#f0ad4e"
+                ]
+            }]
+        },
+        options: {
+            responsive: true
+        }
+    });
+</script>
+
+</body>
+</html>

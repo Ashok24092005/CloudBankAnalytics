@@ -104,6 +104,12 @@
 
         <h3>Hello, {{ name }}!</h3>
 
+                <a href="{{ url_for('analytics') }}"
+           class="logout"
+           style="background: #1976d2; margin-right: 8px;">
+            Analytics
+        </a>
+
         <a href="{{ url_for('logout') }}"
            class="logout">
             Logout

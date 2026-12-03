@@ -1,28 +1,40 @@
 from flask import Flask, render_template, request, redirect, url_for, session, flash
-from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.security import generate_password_hash
 from decimal import Decimal, InvalidOperation
+from botocore.exceptions import ClientError
+from datetime import datetime, timezone
 import os
-import uuid
+
+from config import SECRET_KEY
+
+from services.banking_service import (
+    register_user,
+    authenticate_user,
+    deposit_money,
+    withdraw_money,
+    transfer_money,
+    get_account_details,
+    get_account_transactions
+)
+
 
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "temporary-development-key")
-
-# Temporary storage (will be replaced with AWS DynamoDB)
-users = {}
-balances = {}
-transactions = {}
+app.secret_key = os.getenv("SECRET_KEY", SECRET_KEY)
 
 print("CloudBank Analytics started!")
-print("Temporary storage initialized.")
+print("DynamoDB storage enabled.")
 
 
-# Validate amount
+# VALIDATE AMOUNT
 def get_amount(value):
     try:
         amount = Decimal(value).quantize(Decimal("0.01"))
+
         if not amount.is_finite():
             return None
+
         return amount
+
     except (InvalidOperation, ValueError, TypeError):
         return None
 
@@ -47,23 +59,23 @@ def register():
             flash("Please enter valid registration details.")
             return redirect(url_for("register"))
 
-        if email in users:
-            flash("Email already registered. Please login.")
+        try:
+            register_user(
+                name,
+                email,
+                generate_password_hash(password)
+            )
+
+            flash("Registration successful! Please login.")
             return redirect(url_for("login"))
 
-        users[email] = {
-            "name": name,
-            "password": generate_password_hash(password)
-        }
+        except ClientError as error:
 
-        balances[email] = Decimal("1000.00")
-        transactions[email] = []
+            if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
+                flash("Email already registered. Please login.")
+                return redirect(url_for("login"))
 
-        print("Registration successful:", email)
-        print("Registered users:", list(users.keys()))
-
-        flash("Registration successful! Please login.")
-        return redirect(url_for("login"))
+            raise
 
     return render_template("register.html")
 
@@ -79,20 +91,21 @@ def login():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
-        user = users.get(email)
+        user = authenticate_user(
+            email,
+            password,
+            lambda stored, entered: __import__(
+                "werkzeug.security",
+                fromlist=["check_password_hash"]
+            ).check_password_hash(stored, entered)
+        )
 
-        if user and check_password_hash(user["password"], password):
+        if user:
 
             session["email"] = email
             session["name"] = user["name"]
 
             print("Login successful:", email)
-            if user and check_password_hash(user["password"], password):
-                session["email"] = email
-                session["name"] = user["name"]
-                
-                print("Login successful:", email)
-                print("Logged-in customer name:", user["name"])
 
             return redirect(url_for("dashboard"))
 
@@ -110,16 +123,25 @@ def dashboard():
 
     email = session["email"]
 
-    if email not in users:
+    user = get_account_details(email)
+
+    if not user:
         session.clear()
         flash("Please login again.")
         return redirect(url_for("login"))
 
+    transactions = get_account_transactions(email)
+
+    transactions.sort(
+        key=lambda item: item.get("timestamp", ""),
+        reverse=True
+    )
+
     return render_template(
         "dashboard.html",
-        name=users[email]["name"],
-        balance=balances[email],
-        transactions=transactions[email]
+        name=user["name"],
+        balance=user["balance"],
+        transactions=transactions
     )
 
 
@@ -130,22 +152,19 @@ def deposit():
     if "email" not in session:
         return redirect(url_for("login"))
 
-    email = session["email"]
     amount = get_amount(request.form.get("amount", ""))
 
     if amount is None or amount <= 0 or amount > Decimal("100000"):
         flash("Enter a valid deposit amount.")
         return redirect(url_for("dashboard"))
 
-    balances[email] += amount
+    try:
+        deposit_money(session["email"], amount)
+        flash("Deposit successful!")
 
-    transactions[email].append({
-        "id": str(uuid.uuid4()),
-        "type": "Deposit",
-        "amount": amount
-    })
+    except ValueError as error:
+        flash(str(error))
 
-    flash("Deposit successful!")
     return redirect(url_for("dashboard"))
 
 
@@ -156,26 +175,19 @@ def withdraw():
     if "email" not in session:
         return redirect(url_for("login"))
 
-    email = session["email"]
     amount = get_amount(request.form.get("amount", ""))
 
     if amount is None or amount <= 0 or amount > Decimal("100000"):
         flash("Enter a valid withdrawal amount.")
         return redirect(url_for("dashboard"))
 
-    if amount > balances[email]:
-        flash("Insufficient balance.")
-        return redirect(url_for("dashboard"))
+    try:
+        withdraw_money(session["email"], amount)
+        flash("Withdrawal successful!")
 
-    balances[email] -= amount
+    except ValueError as error:
+        flash(str(error))
 
-    transactions[email].append({
-        "id": str(uuid.uuid4()),
-        "type": "Withdrawal",
-        "amount": amount
-    })
-
-    flash("Withdrawal successful!")
     return redirect(url_for("dashboard"))
 
 
@@ -194,61 +206,76 @@ def transfer():
 
     amount = get_amount(request.form.get("amount", ""))
 
-    # Validate amount
     if amount is None or amount <= 0 or amount > Decimal("100000"):
         flash("Enter a valid transfer amount.")
         return redirect(url_for("dashboard"))
 
-    # Prevent transferring to yourself
-    if recipient_email == sender_email:
-        flash("You cannot transfer money to yourself.")
-        return redirect(url_for("dashboard"))
+    try:
+        transfer_money(
+            sender_email,
+            recipient_email,
+            amount
+        )
 
-    # Check recipient
-    if recipient_email not in users:
-        flash("Recipient account not found.")
-        return redirect(url_for("dashboard"))
+        flash("Money transferred successfully!")
 
-    # Check sender balance
-    if amount > balances[sender_email]:
-        flash("Insufficient balance.")
-        return redirect(url_for("dashboard"))
-
-    # Generate transaction ID
-    transaction_id = str(uuid.uuid4())
-
-    # Deduct from sender
-    balances[sender_email] -= amount
-
-    # Add to recipient
-    balances[recipient_email] += amount
-
-    # Sender transaction history
-    transactions[sender_email].append({
-        "id": transaction_id,
-        "type": "Transfer Sent",
-        "amount": amount,
-        "recipient": recipient_email
-    })
-
-    # Recipient transaction history
-    transactions[recipient_email].append({
-        "id": transaction_id,
-        "type": "Transfer Received",
-        "amount": amount,
-        "sender": sender_email
-    })
-
-    print("Transfer successful!")
-    print("Sender:", sender_email)
-    print("Recipient:", recipient_email)
-    print("Amount:", amount)
-    print("Sender balance:", balances[sender_email])
-    print("Recipient balance:", balances[recipient_email])
-
-    flash("Money transferred successfully!")
+    except ValueError as error:
+        flash(str(error))
 
     return redirect(url_for("dashboard"))
+
+
+# BANKING ANALYTICS
+@app.route("/analytics")
+def analytics():
+
+    if "email" not in session:
+        return redirect(url_for("login"))
+
+    transactions = get_account_transactions(session["email"])
+
+    total_deposits = Decimal("0.00")
+    total_withdrawals = Decimal("0.00")
+    total_transfers_sent = Decimal("0.00")
+    total_transfers_received = Decimal("0.00")
+
+    for transaction in transactions:
+        amount = Decimal(str(transaction.get("amount", "0")))
+        transaction_type = transaction.get("type", "")
+
+        if transaction_type == "Deposit":
+            total_deposits += amount
+
+        elif transaction_type == "Withdrawal":
+            total_withdrawals += amount
+
+        elif transaction_type == "Transfer Sent":
+            total_transfers_sent += amount
+
+        elif transaction_type == "Transfer Received":
+            total_transfers_received += amount
+
+    transactions.sort(
+        key=lambda item: item.get("timestamp", ""),
+        reverse=True
+    )
+
+    return render_template(
+        "analytics.html",
+        name=session.get("name", "Customer"),
+        total_deposits=total_deposits,
+        total_withdrawals=total_withdrawals,
+        total_transfers_sent=total_transfers_sent,
+        total_transfers_received=total_transfers_received,
+        transaction_count=len(transactions),
+        transactions=transactions,
+        chart_data={
+            "deposits": float(total_deposits),
+            "withdrawals": float(total_withdrawals),
+            "transfers_sent": float(total_transfers_sent),
+            "transfers_received": float(total_transfers_received)
+        }
+    )
 
 
 # CUSTOMER LOGOUT
@@ -267,11 +294,12 @@ def logout():
 def health():
 
     return {
-        "status": "CloudBank Analytics is running!"
+        "status": "CloudBank Analytics is running!",
+        "storage": "Amazon DynamoDB"
     }
 
 
 # RUN APPLICATION
 if __name__ == "__main__":
 
-    app.run(debug=True)
+    app.run(debug=False)
