@@ -3,6 +3,7 @@ from werkzeug.security import generate_password_hash
 from decimal import Decimal, InvalidOperation
 from botocore.exceptions import ClientError
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 import os
 
 from config import SECRET_KEY
@@ -132,6 +133,16 @@ def dashboard():
 
     transactions = get_account_transactions(email)
 
+    for transaction in transactions:
+        timestamp = transaction.get("timestamp")
+
+        if timestamp:
+            dt = datetime.fromisoformat(timestamp)
+            dt = dt.astimezone(ZoneInfo("Asia/Kolkata"))
+
+            transaction["display_date"] = dt.strftime("%d-%m-%Y")
+            transaction["display_time"] = dt.strftime("%I:%M:%S %p")
+
     transactions.sort(
         key=lambda item: item.get("timestamp", ""),
         reverse=True
@@ -143,6 +154,7 @@ def dashboard():
         balance=user["balance"],
         transactions=transactions
     )
+
 
 
 # DEPOSIT MONEY

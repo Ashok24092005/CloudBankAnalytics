@@ -6,3 +6,5 @@ instance/
 .DS_Store
 venv311/
 app_backup.py
+templates/dashboard_backup.html
+templates/dashboard.html.save

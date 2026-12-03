@@ -3,14 +3,11 @@
 
 <head>
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>CloudBank Analytics Dashboard</title>
 
     <style>
-
         body {
             font-family: Arial, sans-serif;
             background: #f1f5f9;
@@ -29,6 +26,19 @@
             border-radius: 12px;
             margin-bottom: 20px;
             box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header h1 {
+            width: 100%;
+            margin-top: 0;
         }
 
         .balance {
@@ -60,6 +70,10 @@
             cursor: pointer;
         }
 
+        button:hover {
+            opacity: 0.9;
+        }
+
         .withdraw {
             background: #d9534f;
         }
@@ -76,6 +90,10 @@
             border-radius: 6px;
         }
 
+        .analytics {
+            background: #1976d2;
+        }
+
         .message {
             background: #dff0d8;
             padding: 12px;
@@ -84,12 +102,57 @@
         }
 
         .transaction {
-            padding: 12px;
+            padding: 16px;
             border-bottom: 1px solid #ddd;
         }
 
-    </style>
+        .transaction-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
 
+        .transaction-type {
+            font-size: 16px;
+            color: #123c69;
+        }
+
+        .transaction-amount {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .transaction-date {
+            display: block;
+            margin-top: 10px;
+            color: #666;
+            font-size: 13px;
+        }
+
+        .transaction-details {
+            display: block;
+            margin-top: 6px;
+            color: #555;
+            font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            input {
+                width: 90%;
+            }
+
+            .balance h1 {
+                font-size: 28px;
+            }
+        }
+
+    </style>
 </head>
 
 <body>
@@ -104,16 +167,17 @@
 
         <h3>Hello, {{ name }}!</h3>
 
-                <a href="{{ url_for('analytics') }}"
-           class="logout"
-           style="background: #1976d2; margin-right: 8px;">
-            Analytics
-        </a>
+        <div>
+            <a href="{{ url_for('analytics') }}"
+               class="logout analytics">
+                Analytics
+            </a>
 
-        <a href="{{ url_for('logout') }}"
-           class="logout">
-            Logout
-        </a>
+            <a href="{{ url_for('logout') }}"
+               class="logout">
+                Logout
+            </a>
+        </div>
 
     </div>
 
@@ -255,20 +319,47 @@
 
                 <div class="transaction">
 
-                    <strong>
-                        {{ transaction.type }}
-                    </strong>
+                    <div class="transaction-top">
 
-                    — ₹ {{ "%.2f"|format(transaction.amount) }}
+                        <strong class="transaction-type">
+                            {{ transaction.type }}
+                        </strong>
+
+                        <strong class="transaction-amount">
+                            ₹ {{ "%.2f"|format(transaction.amount) }}
+                        </strong>
+
+                    </div>
+
+                    {% if transaction.display_date and transaction.display_time %}
+
+                        <small class="transaction-date">
+                            Date: {{ transaction.display_date }}
+                            | Time: {{ transaction.display_time }} IST
+                        </small>
+
+                    {% else %}
+
+                        <small class="transaction-date">
+                            Date and time unavailable
+                        </small>
+
+                    {% endif %}
 
                     {% if transaction.recipient %}
-                        <br>
-                        To: {{ transaction.recipient }}
+
+                        <small class="transaction-details">
+                            To: {{ transaction.recipient }}
+                        </small>
+
                     {% endif %}
 
                     {% if transaction.sender %}
-                        <br>
-                        From: {{ transaction.sender }}
+
+                        <small class="transaction-details">
+                            From: {{ transaction.sender }}
+                        </small>
+
                     {% endif %}
 
                 </div>
