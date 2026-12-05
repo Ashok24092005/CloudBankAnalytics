@@ -218,6 +218,7 @@
 
         <form action="{{ url_for('deposit') }}"
               method="POST">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <input
                 type="number"
@@ -246,6 +247,7 @@
 
         <form action="{{ url_for('withdraw') }}"
               method="POST">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <input
                 type="number"
@@ -275,6 +277,7 @@
 
         <form action="{{ url_for('transfer') }}"
               method="POST">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <input
                 type="email"

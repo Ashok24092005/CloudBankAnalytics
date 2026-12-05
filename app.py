@@ -1,11 +1,12 @@
 from flask import Flask, render_template, request, redirect, url_for, session, flash
+from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import generate_password_hash
 from decimal import Decimal, InvalidOperation
 from botocore.exceptions import ClientError
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 import os
-
+import re
 from config import SECRET_KEY
 
 from services.banking_service import (
@@ -21,7 +22,10 @@ from services.banking_service import (
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", SECRET_KEY)
-
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = False
+csrf = CSRFProtect(app)
 print("CloudBank Analytics started!")
 print("DynamoDB storage enabled.")
 
@@ -29,16 +33,24 @@ print("DynamoDB storage enabled.")
 # VALIDATE AMOUNT
 def get_amount(value):
     try:
-        amount = Decimal(value).quantize(Decimal("0.01"))
+        amount = Decimal(value)
 
         if not amount.is_finite():
+            return None
+
+        if amount <= 0:
+            return None
+
+        if amount > Decimal("100000"):
+            return None
+
+        if amount != amount.quantize(Decimal("0.01")):
             return None
 
         return amount
 
     except (InvalidOperation, ValueError, TypeError):
         return None
-
 
 # HOME PAGE
 @app.route("/")
@@ -56,8 +68,22 @@ def register():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
-        if not name or not email or len(password) < 8:
-            flash("Please enter valid registration details.")
+        # Validate name
+        if len(name) < 2 or len(name) > 60:
+            flash("Name must be between 2 and 60 characters.")
+            return redirect(url_for("register"))
+
+        # Validate email
+        if len(email) > 254 or not re.match(
+            r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$",
+            email
+        ):
+            flash("Please enter a valid email address.")
+            return redirect(url_for("register"))
+
+        # Validate password
+        if len(password) < 8 or len(password) > 128:
+            flash("Password must be between 8 and 128 characters.")
             return redirect(url_for("register"))
 
         try:
@@ -79,7 +105,6 @@ def register():
             raise
 
     return render_template("register.html")
-
 
 # CUSTOMER LOGIN
 @app.route("/login", methods=["GET", "POST"])
@@ -310,6 +335,25 @@ def health():
         "storage": "Amazon DynamoDB"
     }
 
+# GLOBAL ERROR HANDLER
+@app.errorhandler(500)
+def internal_server_error(error):
+
+    app.logger.error("Internal server error: %s", error)
+
+    return """
+    <html>
+        <head>
+            <title>CloudBank - Server Error</title>
+        </head>
+        <body style="font-family: Arial; text-align: center; padding: 50px;">
+            <h1>Something went wrong!</h1>
+            <p>We're unable to process your request right now.</p>
+            <p>Please try again later.</p>
+            <a href="/">Return to Home</a>
+        </body>
+    </html>
+    """, 500
 
 # RUN APPLICATION
 if __name__ == "__main__":

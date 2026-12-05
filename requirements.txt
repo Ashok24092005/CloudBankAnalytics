@@ -3,3 +3,4 @@ boto3
 Werkzeug
 python-dotenv
 gunicorn
+Flask-WTF==1.3.0

@@ -1,5 +1,6 @@
 import boto3
 from decimal import Decimal
+from boto3.dynamodb.conditions import Key
 from boto3.dynamodb.types import TypeSerializer
 from config import AWS_REGION, USERS_TABLE, TRANSACTIONS_TABLE
 
@@ -31,11 +32,24 @@ def create_user(user):
 
 
 def get_transactions(email):
-    response = transactions_table.scan(
-        FilterExpression="email = :email",
-        ExpressionAttributeValues={":email": email}
+    response = transactions_table.query(
+        IndexName="email-timestamp-index",
+        KeyConditionExpression=Key("email").eq(email),
+        ScanIndexForward=False
     )
-    return response.get("Items", [])
+
+    items = response.get("Items", [])
+
+    while "LastEvaluatedKey" in response:
+        response = transactions_table.query(
+            IndexName="email-timestamp-index",
+            KeyConditionExpression=Key("email").eq(email),
+            ScanIndexForward=False,
+            ExclusiveStartKey=response["LastEvaluatedKey"]
+        )
+        items.extend(response.get("Items", []))
+
+    return items
 
 
 def deposit_balance(email, amount, transaction):
