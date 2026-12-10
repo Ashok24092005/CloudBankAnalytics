@@ -1,0 +1,190 @@
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    margin: 0;
+    padding: 30px;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+}
+
+.header, .card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.header h1 {
+    width: 100%;
+    margin-top: 0;
+}
+
+.balance {
+    background: #123c69;
+    color: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+.balance h1 {
+    font-size: 36px;
+}
+
+input {
+    padding: 12px;
+    width: 65%;
+    margin: 8px 0;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 6px;
+    color: white;
+    background: #1976d2;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+.withdraw {
+    background: #d9534f;
+}
+
+.transfer {
+    background: #198754;
+}
+
+.logout {
+    color: white;
+    background: #333;
+    padding: 10px 16px;
+    text-decoration: none;
+    border-radius: 6px;
+}
+
+.analytics {
+    background: #1976d2;
+}
+
+.message {
+    background: #dff0d8;
+    padding: 12px;
+    margin-bottom: 10px;
+    border-radius: 6px;
+}
+
+.transaction {
+    padding: 16px;
+    border-bottom: 1px solid #ddd;
+}
+
+.transaction-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.transaction-type {
+    font-size: 16px;
+    color: #123c69;
+}
+
+.transaction-amount {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.transaction-date {
+    display: block;
+    margin-top: 10px;
+    color: #666;
+    font-size: 13px;
+}
+
+.transaction-details {
+    display: block;
+    margin-top: 6px;
+    color: #555;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 15px;
+    }
+
+    input {
+        width: 90%;
+    }
+
+    .balance h1 {
+        font-size: 28px;
+    }
+}
+
+/* Analytics page styles */
+.analytics-container {
+    max-width: 1000px;
+    margin: auto;
+}
+
+.nav a {
+    display: inline-block;
+    padding: 10px 16px;
+    margin: 5px 5px 5px 0;
+    background: #1976d2;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+}
+
+.nav .logout {
+    background: #333;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 20px;
+}
+
+.stat {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+.stat h3 {
+    color: #64748b;
+    margin-top: 0;
+}
+
+.stat h2 {
+    color: #123c69;
+    font-size: 26px;
+}
+
+.empty {
+    color: #64748b;
+}

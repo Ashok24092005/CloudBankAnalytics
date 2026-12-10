@@ -160,10 +160,6 @@ CloudBankAnalytics/
 │   ├── login.html
 │   ├── dashboard.html
 │   ├── analytics.html
-│   ├── deposit.html
-│   ├── withdraw.html
-│   ├── transfer.html
-│   └── transactions.html
 │
 └── static/
     ├── css/

@@ -6,87 +6,11 @@
 
     <title>CloudBank - Banking Analytics</title>
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f1f5f9;
-            margin: 0;
-            padding: 30px;
-        }
-
-        .container {
-            max-width: 1000px;
-            margin: auto;
-        }
-
-        .header, .card {
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
-            margin-bottom: 20px;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
-        }
-
-        .header h1 {
-            color: #123c69;
-        }
-
-        .nav a {
-            display: inline-block;
-            padding: 10px 16px;
-            margin: 5px 5px 5px 0;
-            background: #1976d2;
-            color: white;
-            text-decoration: none;
-            border-radius: 6px;
-        }
-
-        .nav .logout {
-            background: #333;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-            gap: 20px;
-        }
-
-        .stat {
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
-        }
-
-        .stat h3 {
-            color: #64748b;
-            margin-top: 0;
-        }
-
-        .stat h2 {
-            color: #123c69;
-            font-size: 26px;
-        }
-
-        .transaction {
-            padding: 14px 0;
-            border-bottom: 1px solid #ddd;
-        }
-
-        .empty {
-            color: #64748b;
-        }
-
-        @media (max-width: 600px) {
-            body {
-                padding: 15px;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
-<div class="container">
+<div class="container analytics-container">
 
     <div class="header">
         <h1>CloudBank Analytics</h1>
