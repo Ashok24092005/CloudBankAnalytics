@@ -269,7 +269,7 @@ This project demonstrates basic cloud application security practices, including:
 - Environment-based secret configuration.
 - Exclusion of sensitive files through `.gitignore`.
 
-This prototype is not production-ready. Additional security and reliability improvements would be required before any real financial application could be deployed, including CSRF protection, stronger authentication, secure HTTPS configuration, audit controls, monitoring, rate limiting, and comprehensive transaction safeguards.
+This prototype is not production-ready. Additional security and reliability improvements would be required before any real financial application could be deployed, stronger authentication, secure HTTPS configuration, audit controls, monitoring, rate limiting, and comprehensive transaction safeguards.
 
 The deployed demonstration currently uses HTTP rather than HTTPS.
 

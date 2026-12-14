@@ -247,6 +247,17 @@ def transfer():
         flash("Enter a valid transfer amount.")
         return redirect(url_for("dashboard"))
 
+    if not recipient_email or not re.match(
+        r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$",
+        recipient_email
+    ):
+        flash("Please enter a valid recipient email address.")
+        return redirect(url_for("dashboard"))
+
+    if recipient_email == sender_email:
+        flash("You cannot transfer money to your own account.")
+        return redirect(url_for("dashboard"))
+
     try:
         transfer_money(
             sender_email,
@@ -259,8 +270,15 @@ def transfer():
     except ValueError as error:
         flash(str(error))
 
-    return redirect(url_for("dashboard"))
+    except ClientError:
+        app.logger.exception("DynamoDB error during money transfer")
+        flash("Transfer failed due to a banking service error. Please try again.")
 
+    except Exception:
+        app.logger.exception("Unexpected error during money transfer")
+        flash("Transfer failed. Please try again later.")
+
+    return redirect(url_for("dashboard"))
 
 # BANKING ANALYTICS
 @app.route("/analytics")
